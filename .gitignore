@@ -5,3 +5,10 @@ obj/
 *.user
 .env
 results/
+
+# Terraform: the state holds the database password
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
