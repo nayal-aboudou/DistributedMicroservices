@@ -15,7 +15,7 @@ flowchart LR
   o2 --> postgres
 ```
 
-**Tools:** C# and .NET 7, Ocelot, Cassandra 4.1, PostgreSQL 14 with Entity Framework Core, Docker, Kubernetes, GitHub Actions, k6.
+**Tools:** C# and .NET 7, Ocelot, Cassandra 4.1, PostgreSQL 16 with Entity Framework Core, Docker, Kubernetes, GitHub Actions, k6.
 
 ## Run it
 
@@ -68,7 +68,7 @@ The services scale up when they use more than half of the CPU they ask for. This
 
 ## Load tests, and what they do not show
 
-We simulated up to 200 users for two minutes with k6, on Othmane's PC.
+We simulated up to 200 users for two minutes with k6, on Othmane's PC. The SQL version ran on PostgreSQL 14 at that time.
 
 | Request | Requests | Per second | 95 % answered within | Failures |
 |---|---|---|---|---|
