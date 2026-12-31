@@ -15,7 +15,7 @@ flowchart LR
   o2 --> postgres
 ```
 
-**Tools:** C# and .NET 7, Ocelot, Cassandra 4.1, PostgreSQL 16 with Entity Framework Core, Docker, Kubernetes, GitHub Actions, k6.
+**Tools:** C# and .NET 7, Ocelot, Cassandra 4.1, PostgreSQL 16 with Entity Framework Core, Docker, Kubernetes, GitHub Actions, Terraform, Azure, k6.
 
 ## Run it
 
@@ -66,6 +66,33 @@ kubectl port-forward -n distributed-microservices svc/apigateway 5000:80
 
 The services scale up when they use more than half of the CPU they ask for. This needs [metrics-server](https://github.com/kubernetes-sigs/metrics-server) in the cluster.
 
+## On Azure, with Terraform
+
+I added this part in December 2026, after the course. `infra/` describes everything the PostgreSQL version needs on Azure. I deployed it on 31 December 2026, and `tests/smoke.sh` passed against the public address.
+
+![Azure's own diagram of the resources: three container apps in one environment, a PostgreSQL server, a virtual network and a private DNS zone](docs/azure-resources.png)
+
+- **Only the gateway is public.** The two services answer inside the environment only, and the database has no public address.
+- **The containers stop after a few minutes without a call**, which saves money. The price is a slow start: in my test, the first request after a pause took 83 seconds, and the next ones 0.3 seconds.
+- **The images come from GitHub Actions.** They are published only when both versions pass the smoke test.
+- **Terraform generates the database password.** It is kept in the Terraform state, so the state stays out of the repository.
+
+![The list of products, read from the API running on Azure](docs/azure-api.png)
+
+To deploy it, you need Terraform, the Azure CLI and an Azure subscription. My estimate is 1.40 dollars a day at most.
+
+```
+az login
+cd infra
+export TF_VAR_subscription_id=$(az account show --query id -o tsv)
+export TF_VAR_image_tag=$(git rev-parse origin/main)
+terraform init -backend-config="path=$HOME/microservices.tfstate"
+terraform apply
+bash ../tests/smoke.sh "$(terraform output -raw url)/sql"
+```
+
+Allow about 25 minutes: the database took 6 minutes to create, and the container environment 16. `terraform destroy` removes everything. The API is not online all the time, because I remove it after each test.
+
 ## Load tests, and what they do not show
 
 We simulated up to 200 users for two minutes with k6, on Othmane's PC. The SQL version ran on PostgreSQL 14 at that time.
@@ -96,11 +123,12 @@ docker run --rm -i -e BASE_URL=http://host.docker.internal:5000 grafana/k6 run -
 - Lists have no pages: `GET /products` returns everything.
 - Products and orders can be created and listed, but not changed or deleted.
 - .NET 7 no longer receives security updates. A real service should move to a supported version.
-- Passwords in the files are for local use only.
+- Passwords in the Docker and Kubernetes files are for local use only.
+- The API asks for no login. On Azure, anyone who has the address can use it.
 
 ## Team
 
-- **Nayal Aboudou Ahamada:** the gateway, the services, Docker, Kubernetes and GitHub Actions
+- **Nayal Aboudou Ahamada:** the gateway, the services, Docker, Kubernetes, GitHub Actions, and later Azure with Terraform
 - **Souad Bouzgaou, Fatima Mabrouk and Othmane Zrioual:** smaller contributions, including the PC used for the load tests
 
 The older commits carry my former GitHub name, Feyzan31.
