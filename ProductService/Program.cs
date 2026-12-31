@@ -1,6 +1,6 @@
 using Cassandra;
-using ProductService.Models; // pour ton modèle
-using ProductService.Data;   // pour ton repository (à créer après)
+using ProductService.Models;
+using ProductService.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,12 +26,12 @@ session.ChangeKeyspace(keyspace);
 builder.Services.AddSingleton<Cassandra.ISession>(session);
 builder.Services.AddSingleton<ProductRepository>();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();                                   // :contentReference[oaicite:0]{index=0}
+builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
 
 var app = builder.Build();
 // Enable middleware to serve generated Swagger as JSON and the UI
-app.UseSwagger();                                                  // serve /swagger/v1/swagger.json
+app.UseSwagger(); // serve /swagger/v1/swagger.json
 app.UseStaticFiles();
 app.UseSwaggerUI(c =>
 {
