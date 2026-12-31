@@ -32,3 +32,43 @@ jobs:
       - name: Show logs
         if: failure()
         run: docker compose -f ${{ matrix.compose }} logs --tail 60
+
+  infra:
+    runs-on: ubuntu-latest
+    name: Check the Terraform files
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  # The images that Azure runs. Published only when both versions pass the smoke test.
+  images:
+    needs: [smoke, infra]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    name: Publish the images
+    permissions:
+      contents: read
+      packages: write
+    env:
+      PREFIX: ghcr.io/nayal-aboudou/distributedmicroservices
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to the GitHub registry
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push
+        run: |
+          for service in ApiGateway ProductService-SQL OrderService-SQL; do
+            image="$PREFIX/${service,,}:$GITHUB_SHA"
+            docker build --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" -t "$image" "$service"
+            docker push "$image"
+          done
