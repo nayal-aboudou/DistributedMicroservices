@@ -18,6 +18,7 @@ resource "azurerm_container_app" "service" {
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = azurerm_resource_group.main.name
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
 
   secret {
     name  = "database"
@@ -57,6 +58,7 @@ resource "azurerm_container_app" "gateway" {
   container_app_environment_id = azurerm_container_app_environment.main.id
   resource_group_name          = azurerm_resource_group.main.name
   revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
 
   ingress {
     external_enabled = true

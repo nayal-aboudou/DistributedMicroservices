@@ -6,7 +6,7 @@ variable "subscription_id" {
 variable "location" {
   description = "Azure region."
   type        = string
-  default     = "francecentral"
+  default     = "swedencentral"
 }
 
 variable "image_prefix" {
