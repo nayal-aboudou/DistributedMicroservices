@@ -2,36 +2,33 @@ name: CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
-  build-test:
+  smoke:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        service: [ ApiGateway, ProductService, OrderService ]
-
+        include:
+          - database: cassandra
+            compose: docker-compose.yml
+            path: ""
+          - database: postgres
+            compose: docker-compose.sql.yml
+            path: /sql
+    name: Build and call the API (${{ matrix.database }})
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 7 SDK
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: '7.0.x'
+      - name: Build and start
+        run: docker compose -f ${{ matrix.compose }} up -d --build
 
-      - name: Restore & Build ${{ matrix.service }}
-        working-directory: ${{ matrix.service }}
-        run: |
-          dotnet restore
-          dotnet build --no-restore --configuration Release
+      - name: Create and read a product and an order
+        run: bash tests/smoke.sh "http://localhost:5000${{ matrix.path }}"
 
-      - name: (Optional) Run tests in ${{ matrix.service }}
-        working-directory: ${{ matrix.service }}
-        run: |
-          if [ -d "tests" ]; then
-            dotnet test --no-build --verbosity normal
-          else
-            echo "No tests for this service"
-          fi
+      - name: Show logs
+        if: failure()
+        run: docker compose -f ${{ matrix.compose }} logs --tail 60
